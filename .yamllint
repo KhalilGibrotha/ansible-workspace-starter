@@ -1,5 +1,9 @@
 ---
 extends: default
+# Installed collections are third-party content; lint only this project's YAML.
+ignore: |
+  collections/ansible_collections/
+  .cache/
 rules:
   line-length:
     max: 160
