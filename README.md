@@ -1,13 +1,14 @@
-# Ansible Workspace Starter
+# Ansible Dev Spaces Quick Start
 
 <!-- Edit this link once your repository exists: see "Point the Badge at
      Your Repository" in Getting Started. -->
 [![Open in Dev Spaces](https://img.shields.io/badge/Open_in-Dev_Spaces-EE0000?logo=redhatopenshift&logoColor=white)](https://DEVSPACES-HOST/#https://GIT-SERVER/GROUP/REPOSITORY)
 
-This repository is a starting point for writing Ansible automation in
-OpenShift Dev Spaces. It gives you VS Code in a browser tab with the Ansible
-tools already installed, plus a small example so you can practice the
-write, check, run and test loop before you write your own automation.
+This repository is a quick start and introduction for teams new to writing
+Ansible automation in OpenShift Dev Spaces. It gives you VS Code in a browser
+tab with the Ansible tools already installed, plus a small example so you can
+practice the write, check, run and test loop before you write your own
+automation.
 
 **Ansible in two sentences:** you describe the state a server should be in
 (a package installed, a file in place, a service running) in YAML files
@@ -15,11 +16,12 @@ called playbooks, and Ansible connects to the servers and makes it so. Run it
 twice and the second run changes nothing, because the server is already in
 that state.
 
-> **Interim starter.** This is a deliberately small setup built on a public
-> Ansible community image. A fuller internally built workspace is planned
-> (see [What may come later](#what-may-come-later)). Switching to it is
-> expected to be a one-line change to `devfile.yaml`, so anything you build
-> here carries over.
+> **A quick start, not the full workspace.** This is a deliberately small
+> setup on a public Ansible community image, meant to get a new team
+> productive on day one. A fuller, internally built Ansible development
+> workspace is planned (see [What May Come Later](#what-may-come-later)).
+> Moving to it is expected to be a one-line change to `devfile.yaml`, so
+> anything you build here carries over.
 
 ---
 
@@ -27,18 +29,21 @@ that state.
 
 | Role | Who | Contact |
 |---|---|---|
-| Owner of this starter and guide | `<owner name>` | `<email or chat>` |
+| Owner of this quick start and guide | `<owner name>` | `<email or chat>` |
 | Ansible developers (second contacts) | `<name>`, `<name>` | `<email or chat>` |
 | Executive sponsor | `<sponsor name>` | |
 
 ### Who to Engage for What
 
-| You need | Engage |
+Send every support request through `<intake process>`. It is routed to the
+right team as shown below. `<executive sponsor>` is the escalation point.
+
+| You need | Routed to |
 |---|---|
 | Ansible enablement or training, questions about writing Ansible, automation requirements, or getting content promoted to run on the automation platform | The Ansible team: `<Ansible team contact or channel>` |
 | OpenShift or Dev Spaces problems (workspace will not start, image cannot be pulled, quotas, storage, Git access), or CI/CD pipeline needs | The OpenShift platform support team: `<platform support queue or channel>` |
 
-**Problems with this guide or the starter itself** (a step that is wrong or
+**Problems with this guide or the quick start itself** (a step that is wrong or
 unclear, a missing step, a broken link, a setting that does not work): tell
 the owner above, with the section name and what you saw. For a fault in the
 platform itself, use the platform support route instead.
@@ -107,7 +112,7 @@ Controller job.
   `<product>-automation`, created with a README so it is not empty (most Git
   servers offer an "initialize with a README" option). Who creates it:
   `<repo owner>`.
-- The starter zip: `<starter zip location>`. Save it to your laptop.
+- The quick start zip: `<zip location>`. Save it to your laptop.
 - Git access from Dev Spaces, set up once: see
   [Set Up Git Access](#set-up-git-access). Do this **before** you start your
   first workspace; a running workspace does not see a token added
@@ -171,18 +176,18 @@ form does not offer.
 > history and in `git remote -v` output, and it is easy to commit or paste by
 > accident. Use Method A or B.
 
-### Bootstrap: Load the Starter into Your Repository
+### Bootstrap: Load the Quick Start into Your Repository
 
-You open your new repository in Dev Spaces, add the starter files to it from
-inside the workspace, push them, and restart the workspace on the starter's
-tooling. No Git tools are needed on your laptop.
+You open your new repository in Dev Spaces, add the quick start files to it
+from inside the workspace, push them, and restart the workspace on the quick
+start's tooling. No Git tools are needed on your laptop.
 
 1. **Start a workspace from your repository.** In the dashboard, paste your
    repository's clone URL (the one ending in `.git`) into **Import from Git**
    and select **Create & Open**. Your repository has no `devfile.yaml` yet,
    so Dev Spaces starts it on its general-purpose default image. The Ansible
    tools are not there yet; that is expected.
-2. **Upload the starter zip.** In the Explorer panel, right-click an empty
+2. **Upload the quick start zip.** In the Explorer panel, right-click an empty
    area under your repository's folder > **Upload...** and choose the zip
    from your laptop, or drag the zip from your desktop onto that folder.
 3. **Unpack it into the repository.** Open a terminal (☰ > **Terminal** >
@@ -191,13 +196,13 @@ tooling. No Git tools are needed on your laptop.
 
    ```bash
    cd /projects/team-automation
-   python3 -m zipfile -e ansible-workspace-starter.zip .
-   rm ansible-workspace-starter.zip
+   python3 -m zipfile -e ansible-devspaces-quick-start.zip .
+   rm ansible-devspaces-quick-start.zip
    ls -a          # devfile.yaml, README.md and the dot files should be listed
    ```
 
    If the zip you downloaded has a different file name, use that name. The
-   starter's `README.md` replaces the one your Git server created; that is
+   quick start's `README.md` replaces the one your Git server created; that is
    intended.
 
 4. **Commit and push.**
@@ -206,7 +211,7 @@ tooling. No Git tools are needed on your laptop.
    git config --global user.name "Your Name"
    git config --global user.email "<your work email>"
    git add -A
-   git commit -m "Add Ansible workspace starter"
+   git commit -m "Add Ansible Dev Spaces quick start"
    git push
    ```
 
@@ -257,13 +262,13 @@ from your repository in one click. It starts out pointing at placeholders.
    badge. Dev Spaces opens your existing workspace for that repository if
    you have one; to force a new one, add `?new` to the end of the link.
 
-### Alternative: Put the Starter in Your Repository from Your Laptop
+### Alternative: Put the Quick Start in Your Repository from Your Laptop
 
 If you already have Git on your laptop, you can do steps 2 to 5 there
 instead:
 
 1. Clone your new repository.
-2. Copy the **contents** of the starter zip into the repository root, so
+2. Copy the **contents** of the quick start zip into the repository root, so
    that `devfile.yaml` sits at the top level, not inside a subfolder.
    Dev Spaces only finds the devfile at the root. Include the hidden files
    (`.ansible-lint`, `.yamllint`, `.gitignore`, `.vscode/`).
@@ -271,7 +276,7 @@ instead:
 
 ### Start the Workspace
 
-Use this for every new workspace once the starter is in your repository.
+Use this for every new workspace once the quick start is in your repository.
 
 1. Open the Dev Spaces dashboard.
 2. Paste your repository's clone URL (the one ending in `.git`) into
@@ -441,6 +446,6 @@ list may change.
 ## References
 
 - Red Hat: [Create and launch an Ansible development workspace](https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.7/develop-assembly_workspaces_create_launch)
-- Red Hat demo this starter is modeled on: [ansible-devspaces-demo](https://github.com/redhat-developer-demos/ansible-devspaces-demo)
+- Red Hat demo this quick start is modeled on: [ansible-devspaces-demo](https://github.com/redhat-developer-demos/ansible-devspaces-demo)
 - [Ansible development tools documentation](https://ansible.readthedocs.io/projects/dev-tools/)
 - [Managing Windows hosts with Ansible](https://docs.ansible.com/projects/ansible/latest/os_guide/intro_windows.html)
