@@ -406,10 +406,47 @@ Steps 1 and 2 are once per repository. Steps 3 to 5 are once per person.
    **Automation Content** > **API token** > **Load token**, and copy it.
    Loading a new token cancels your previous one, so anything else using
    the old one stops working.
-4. Store the token as a Secret in your namespace (find the name at
-   `<dashboard URL>/api/kubernetes/namespace`). In the OpenShift web console,
-   select your namespace and use **+** (Import YAML). Paste this, with your
-   token in all four places:
+4. Store the token as a Secret in your namespace, from a terminal in the
+   workspace. Run the first line **by itself**: it waits for you to paste
+   the token, and nothing shows while you paste. Then run the rest:
+
+   ```bash
+   read -rs -p "Automation hub token: " HUB_TOKEN; echo
+   ```
+
+   ```bash
+   if [ -z "$HUB_TOKEN" ]; then
+     echo "Token is empty: run the read line again by itself."
+   else
+     oc create secret generic automation-hub-token \
+       --from-literal=ANSIBLE_GALAXY_SERVER_PUBLISHED_TOKEN="$HUB_TOKEN" \
+       --from-literal=ANSIBLE_GALAXY_SERVER_RH_CERTIFIED_TOKEN="$HUB_TOKEN" \
+       --from-literal=ANSIBLE_GALAXY_SERVER_VALIDATED_TOKEN="$HUB_TOKEN" \
+       --from-literal=ANSIBLE_GALAXY_SERVER_COMMUNITY_TOKEN="$HUB_TOKEN"
+     oc label secret automation-hub-token \
+       controller.devfile.io/mount-to-devworkspace=true \
+       controller.devfile.io/watch-secret=true
+     oc annotate secret automation-hub-token controller.devfile.io/mount-as=env
+   fi
+   unset HUB_TOKEN
+   ```
+
+   The Secret's name is lower case; the four key names must stay exactly as
+   shown, in upper case, because they become the environment variables
+   `ansible-galaxy` reads. Check what you stored without showing the token:
+
+   ```bash
+   oc describe secret automation-hub-token
+   ```
+
+   Expect the two labels, the annotation, and four keys with a byte count
+   each. Do not use `oc get secret ... -o yaml` on a shared screen: it shows
+   the token (base64 is encoding, not protection).
+
+   **No `oc` command in your workspace** (`oc: command not found`)? Create
+   the same Secret in the OpenShift web console instead: select your
+   namespace (its name is at `<dashboard URL>/api/kubernetes/namespace`),
+   use **+** (Import YAML), and paste this with your token in all four places:
 
    ```yaml
    apiVersion: v1
@@ -430,27 +467,83 @@ Steps 1 and 2 are once per repository. Steps 3 to 5 are once per person.
      ANSIBLE_GALAXY_SERVER_COMMUNITY_TOKEN: <your token>
    ```
 
-   Every workspace you start gets these as environment variables. Do not
-   save this YAML in a file in the repository.
 5. Stop and start the workspace from the dashboard. A running workspace
    does not see a new Secret; a new terminal or a browser reload is not
    enough.
-6. Run **Terminal > Run Task > devfile > Setup: install collections**. It
-   checks the address and the token first and says what is missing. Then it
-   installs into `collections/`, which Git ignores.
+6. In a new terminal, check that the workspace sees the token and the hub,
+   without printing the token:
 
-To check the token is there without printing it:
+   ```bash
+   env | grep -c '^ANSIBLE_GALAXY_SERVER_.*_TOKEN='   # expect 4
+   ansible-config dump --only-changed | grep -i galaxy | grep -vi token
+   ```
+
+   The second command lists your four hub servers and their URLs. Keep the
+   `grep -vi token`: without it the output includes your token. Never run
+   `ansible-config dump` unfiltered.
+7. Run **Terminal > Run Task > devfile > Setup: install collections**. It
+   checks the address and the token first and says what is missing. Then it
+   installs into `collections/`, which Git ignores. To see each request when
+   something fails, run the install by hand with `-vvv`:
+
+   ```bash
+   ansible-galaxy collection install -r collections/requirements.yml -p collections/ -vvv
+   ```
+
+To change the token later, load a new one (step 3), then:
 
 ```bash
-env | grep -c '^ANSIBLE_GALAXY_SERVER_.*_TOKEN='   # expect 4
+read -rs -p "New automation hub token: " HUB_TOKEN; echo
 ```
 
-Never run `ansible-config dump` without a filter: it prints every token in
-the clear.
+```bash
+if [ -z "$HUB_TOKEN" ]; then
+  echo "Token is empty: run the read line again by itself."
+else
+  oc set data secret/automation-hub-token \
+    ANSIBLE_GALAXY_SERVER_PUBLISHED_TOKEN="$HUB_TOKEN" \
+    ANSIBLE_GALAXY_SERVER_RH_CERTIFIED_TOKEN="$HUB_TOKEN" \
+    ANSIBLE_GALAXY_SERVER_VALIDATED_TOKEN="$HUB_TOKEN" \
+    ANSIBLE_GALAXY_SERVER_COMMUNITY_TOKEN="$HUB_TOKEN"
+fi
+unset HUB_TOKEN
+```
 
-To change the token later, load a new one (step 3), edit the Secret in the
-web console (**Secrets** > `automation-hub-token` > **Edit Secret**), replace
-all four values, then restart the workspace.
+Then restart the workspace. Without `oc`, edit the Secret in the web
+console (**Secrets** > `automation-hub-token` > **Edit Secret**).
+
+### Other Secrets for Development Systems
+
+Use the same pattern for any other value a playbook needs while you test,
+such as a password for one of your team's development servers:
+
+```bash
+read -rs -p "Value: " DEV_VALUE; echo
+```
+
+```bash
+oc create secret generic <team>-dev-<purpose> \
+  --from-literal=<UPPER_CASE_VARIABLE_NAME>="$DEV_VALUE"
+oc label secret <team>-dev-<purpose> \
+  controller.devfile.io/mount-to-devworkspace=true \
+  controller.devfile.io/watch-secret=true
+oc annotate secret <team>-dev-<purpose> controller.devfile.io/mount-as=env
+unset DEV_VALUE
+```
+
+Restart the workspace, then read the value in a playbook with
+`lookup('ansible.builtin.env', 'UPPER_CASE_VARIABLE_NAME')`, and set
+`no_log: true` on any task that uses it.
+
+- **Development systems only.** Use credentials scoped to your team's
+  development systems: an account that cannot log in to, or change, any
+  shared, test or production server. Credentials for those live in
+  Automation Controller and never come into a workspace.
+- Prefer a dedicated development account over your own login.
+- Key names become environment variables, so use upper case letters,
+  digits and underscores.
+- Never write the value into a file in the repository, including vars
+  files and inventories.
 
 ---
 
@@ -475,7 +568,7 @@ it from Git history.
 | Workspace starts but the Ansible extension is missing or will not install | Your Dev Spaces instance's extension registry lacks it or one of its dependencies | Report it to the OpenShift platform support team (see [Contacts and Support](#contacts-and-support)); the terminal tools still work |
 | Your files or Git settings are gone after a restart | The workspace is using temporary storage | Push your work often; ask the OpenShift platform support team (see [Contacts and Support](#contacts-and-support)) whether persistent storage is enabled |
 | `ansible-lint` fails with a Galaxy or download error | Lint tried to download collections from the internet | `.ansible-lint` already sets `offline: true`; keep it |
-| Install task says `No automation hub token in:` | The Secret is missing, or was created after this workspace started | Do steps 4 and 5 of [Install Collections from Automation Hub](#install-collections-from-automation-hub) |
+| Install task says `No automation hub token in:`, or the token count is `0` | The Secret is missing; or it was created after this workspace started; or the key names are not exactly the upper-case `ANSIBLE_GALAXY_SERVER_..._TOKEN` names; or the label or annotation is missing | Run `oc describe secret automation-hub-token`: check the four key names, the two labels and the `mount-as: env` annotation. Fix what differs, then stop and start the workspace from the dashboard. See [Install Collections from Automation Hub](#install-collections-from-automation-hub) |
 | Install fails with a redirect (3xx) or a login page | The hub treated the request as anonymous: usually a token missing for one of the four repositories | Check the count is 4 (see the same section); load a new token if needed |
 | Install fails with `401` | The token was rejected: expired, replaced by a newer **Load token**, or `auth_url` was added to `ansible.cfg` | Load a new token, update all four values in the Secret, restart. Keep `auth_url` out |
 | Install fails with `403` | Your hub account cannot read that repository | Ask the Ansible team for read access |
