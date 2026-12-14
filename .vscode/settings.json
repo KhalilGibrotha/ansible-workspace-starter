@@ -1,0 +1,19 @@
+{
+  // Match the terminal: same lint binary, same profile, EE mode off.
+  "ansible.validation.enabled": true,
+  "ansible.validation.lint.enabled": true,
+  "ansible.validation.lint.path": "ansible-lint",
+  "ansible.executionEnvironment.enabled": false,
+  // Lightspeed (AI suggestions) sends content to a hosted service. Leave it
+  // off until your organization has decided whether to allow it.
+  "ansible.lightspeed.enabled": false,
+  "redhat.telemetry.enabled": false,
+  "files.associations": {
+    "site.yml": "ansible",
+    "**/roles/**/tasks/*.yml": "ansible",
+    "**/roles/**/handlers/*.yml": "ansible",
+    "**/molecule/**/*.yml": "ansible"
+  },
+  "[ansible]": { "editor.tabSize": 2, "editor.insertSpaces": true },
+  "[yaml]": { "editor.tabSize": 2, "editor.insertSpaces": true }
+}

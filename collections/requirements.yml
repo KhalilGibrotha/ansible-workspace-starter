@@ -1,0 +1,10 @@
+---
+# Collections this project needs. Empty on purpose: the example uses only
+# ansible.builtin. Add entries as content needs them, for example:
+#
+# collections:
+#   - name: ansible.posix
+#     version: ">=1.5.0"
+#
+# Install with:  ansible-galaxy collection install -r collections/requirements.yml -p collections/
+collections: []

@@ -1,0 +1,7 @@
+{
+  // redhat.ansible: language server, completion, hover docs, and
+  // ansible-lint findings as you type. It installs its own dependencies
+  // (redhat.vscode-yaml, ms-python.python, ms-python.vscode-python-envs);
+  // keep those installed, or the Ansible extension stops working.
+  "recommendations": ["redhat.ansible"]
+}

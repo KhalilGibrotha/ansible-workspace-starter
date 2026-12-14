@@ -1,0 +1,17 @@
+---
+# ansible-navigator settings for this project. The file must be named
+# ansible-navigator.yml (no leading dot) to be read from the project root.
+ansible-navigator:
+  # Execution-environment mode runs the playbook inside a container image.
+  # Inside a Dev Spaces workspace that means a container in a container,
+  # which only works where the cluster supports nested containers. Off by
+  # default so the workspace works on any cluster; navigator then uses the
+  # ansible-core already in the workspace image.
+  execution-environment:
+    enabled: false
+  # Do not write playbook artifact JSON files into the repository.
+  playbook-artifact:
+    enable: false
+  logging:
+    level: warning
+    file: /tmp/ansible-navigator.log

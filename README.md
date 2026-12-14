@@ -1,0 +1,397 @@
+# Ansible Workspace Starter
+
+This repository is a starting point for writing Ansible automation in
+OpenShift Dev Spaces. It gives you VS Code in a browser tab with the Ansible
+tools already installed, plus a small example so you can practice the
+write, check, run and test loop before you write your own automation.
+
+**Ansible in two sentences:** you describe the state a server should be in
+(a package installed, a file in place, a service running) in YAML files
+called playbooks, and Ansible connects to the servers and makes it so. Run it
+twice and the second run changes nothing, because the server is already in
+that state.
+
+> **Interim starter.** This is a deliberately small setup built on a public
+> Ansible community image. A fuller internally built workspace is planned
+> (see [What may come later](#what-may-come-later)). Switching to it is
+> expected to be a one-line change to `devfile.yaml`, so anything you build
+> here carries over.
+
+---
+
+## Contacts and Support
+
+| Role | Who | Contact |
+|---|---|---|
+| Owner of this starter and guide | `<owner name>` | `<email or chat>` |
+| Ansible developers (second contacts) | `<name>`, `<name>` | `<email or chat>` |
+| Executive sponsor | `<sponsor name>` | |
+
+### Who to Engage for What
+
+| You need | Engage |
+|---|---|
+| Ansible enablement or training, questions about writing Ansible, automation requirements, or getting content promoted to run on the automation platform | The Ansible team: `<Ansible team contact or channel>` |
+| OpenShift or Dev Spaces problems (workspace will not start, image cannot be pulled, quotas, storage, Git access), or CI/CD pipeline needs | The OpenShift platform support team: `<platform support queue or channel>` |
+
+**Problems with this guide or the starter itself** (a step that is wrong or
+unclear, a missing step, a broken link, a setting that does not work): tell
+the owner above, with the section name and what you saw. For a fault in the
+platform itself, use the platform support route instead.
+
+---
+
+## What This Workspace Is For
+
+| In scope | Out of scope |
+|---|---|
+| Writing and testing Ansible playbooks, roles and collections | Building, running or debugging your application code |
+| Lint, Molecule tests and dry runs inside the workspace | Running automation against real servers (that happens in Automation Controller) |
+| Automation that **deploys** your application's build output | Compiling your application; your existing build pipeline keeps doing that |
+
+**Keep Ansible code in its own repository**, separate from your application
+code. Your application repository keeps its current tools (Visual Studio,
+your build pipeline). The automation repository holds only Ansible content,
+and its playbooks take a built release from wherever your pipeline publishes
+it. The two repositories change at different speeds, have different
+reviewers, and are tested in different ways; keeping them apart keeps each
+pipeline simple.
+
+**This workspace has no .NET SDK.** It is a Linux container built for
+Ansible. Keep building your application where you build it today.
+
+**Windows servers:** Ansible manages Windows over WinRM or PowerShell
+Remoting, using the `ansible.windows` collection and a Python connection
+library (`pywinrm` or `pypsrp`). Neither is in this image yet, and the
+workspace usually has no network path to your servers. Start by writing and
+linting Windows playbooks here; running them against real servers starts
+once you have Automation Controller access.
+
+---
+
+## Words You Will See
+
+| Term | Meaning |
+|---|---|
+| **Dev Spaces** | A service on OpenShift that runs your development environment in the cluster; you reach it from a browser |
+| **Workspace** | Your personal development environment in Dev Spaces: a VS Code editor plus a Linux terminal |
+| **Devfile** | `devfile.yaml`: tells Dev Spaces which image to run and which tasks to offer |
+| **Image** | A packaged Linux filesystem with tools preinstalled; "pulling" an image means downloading it |
+| **Namespace** | Your personal area in the OpenShift cluster, where your workspace runs |
+| **Playbook** | A YAML file listing which servers to manage and what to do to them (`site.yml`) |
+| **Task** | One step in a playbook, such as "install this package" |
+| **Module** | The Ansible code a task calls, such as `ansible.builtin.copy` |
+| **FQCN** | Fully qualified collection name: the full name of a module, `ansible.builtin.copy` rather than `copy` |
+| **Role** | A reusable bundle of tasks and default values (`roles/example_role/`) |
+| **Collection** | A published package of roles and modules, such as `ansible.windows` |
+| **Galaxy / Automation Hub** | Where collections are downloaded from: public, or your organization's |
+| **Idempotent** | Safe to run again: a second run reports `changed=0` because nothing needs changing |
+| **Molecule** | The test tool for roles: applies a role, applies it again, then checks the result |
+| **Execution environment** | A container image Automation Controller uses to run playbooks in production |
+| **Automation Controller** | The Ansible Automation Platform service that runs approved playbooks against real servers |
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- The address of your Dev Spaces dashboard: `<dashboard URL>`.
+- An empty Git repository for your team's automation, for example
+  `<product>-automation`, created with **no** README or other files. Who
+  creates it: `<repo owner>`.
+- The starter zip: `<starter zip location>`. Save it to your laptop.
+- Git access from Dev Spaces, set up once: see
+  [Set Up Git Access](#set-up-git-access). Do this **before** you start a
+  workspace; a running workspace does not see a token added afterwards.
+
+### Set Up Git Access
+
+Dev Spaces clones and pushes with your Git credentials. If your
+administrator has connected your Git server to Dev Spaces (OAuth), you are
+asked to authorize on first use and can skip this section. Otherwise, create
+a personal access token on your Git server with permission to read and write
+repositories, then give it to Dev Spaces in **one** of these two ways. Both
+store the token as a Secret in your own namespace, where only you and the
+cluster administrators can read it.
+
+**Method A: dashboard (recommended).**
+
+1. In the Dev Spaces dashboard, open your user menu (top right) >
+   **User Preferences** > **Personal Access Tokens** > **Add Personal Access
+   Token**.
+2. Choose your Git provider, enter the Git server's base address (for
+   example `https://<git server>`), a name for the token, and the token
+   itself.
+3. Save. Start, or restart, your workspace afterwards.
+
+**Method B: create the Secret yourself (the URL method).** Use this when the
+dashboard page is missing or fails, or your Git server needs settings the
+form does not offer.
+
+1. Open `<dashboard URL>/api/user/id` in your browser. Copy the ID it shows.
+2. Open `<dashboard URL>/api/kubernetes/namespace`. Copy the `name` value;
+   this is your namespace.
+3. Create this Secret in that namespace, either in the OpenShift web console
+   (**+** (Import YAML) at the top of the console, with your namespace
+   selected), or with `oc apply -f token.yaml -n <your namespace>` if you
+   have the `oc` command and are logged in to the cluster:
+
+   ```yaml
+   apiVersion: v1
+   kind: Secret
+   metadata:
+     name: personal-access-token-<provider>   # for example personal-access-token-github
+     labels:
+       app.kubernetes.io/component: scm-personal-access-token
+       app.kubernetes.io/part-of: che.eclipse.org
+     annotations:
+       che.eclipse.org/che-userid: <ID from step 1>
+       che.eclipse.org/scm-personal-access-token-name: <provider>   # github, gitlab, bitbucket-server or azure-devops
+       che.eclipse.org/scm-url: https://<git server>
+       # che.eclipse.org/scm-organization: <organization>   # Azure DevOps only
+   type: Opaque
+   stringData:
+     token: <your token>
+   ```
+
+4. Start, or restart, your workspace. If you used a file, delete
+   `token.yaml` afterwards; do not commit it.
+
+> **Do not put the token in a Git URL** (`https://<token>@<git server>/...`).
+> Git then stores it in plain text in `.git/config`, it shows up in shell
+> history and in `git remote -v` output, and it is easy to commit or paste by
+> accident. Use Method A or B.
+
+### Bootstrap: Create Your Repository from Inside Dev Spaces
+
+Use this if your team has no repository yet, or no Git tools on your
+laptops. You start a throwaway workspace from Red Hat's public Ansible demo,
+use it to create your own repository, then switch to a workspace built from
+your repository.
+
+1. **Start the demo workspace.** In the dashboard, paste
+   `https://github.com/redhat-developer-demos/ansible-devspaces-demo` into
+   **Import from Git** and select **Create & Open**. It is public, so it
+   needs no Git access. (If your cluster cannot reach GitHub, use
+   `<internal copy of the demo>` instead.)
+2. **Upload the starter zip.** In the Explorer panel, right-click an empty
+   area > **Upload...** and choose the zip from your laptop, or drag the zip
+   from your desktop onto the Explorer panel. It is saved in
+   `/projects/ansible-devspaces-demo/`.
+3. **Unpack it into a new folder.** Open a terminal (☰ > **Terminal** >
+   **New Terminal**) and run, with your repository's name in place of
+   `team-automation`:
+
+   ```bash
+   mkdir /projects/team-automation
+   python3 -m zipfile -e /projects/ansible-devspaces-demo/ansible-workspace-starter.zip /projects/team-automation/
+   cd /projects/team-automation
+   ls -a          # devfile.yaml, README.md and the dot files should be listed
+   ```
+
+   If the zip you downloaded has a different file name, use that name.
+
+4. **Commit and push to your empty repository.** Use the clone URL your Git
+   server shows for the new repository, ending in `.git`:
+
+   ```bash
+   git config --global user.name "Your Name"
+   git config --global user.email "<your work email>"
+   git init -b main
+   git add -A
+   git commit -m "Add Ansible workspace starter"
+   git remote add origin https://<git server>/<group>/team-automation.git
+   git push -u origin main
+   ```
+
+   If the push asks for a password or fails with an authentication error,
+   your token is missing or was added after this workspace started: check
+   [Set Up Git Access](#set-up-git-access), then restart the workspace and
+   repeat the push.
+5. **Check your Git server** shows the files, with `devfile.yaml` at the top
+   level.
+6. **Retire the demo workspace.** In the dashboard, open **Workspaces**,
+   stop the demo workspace, then delete it. Nothing in it needs keeping:
+   your files are in your repository now.
+7. Continue with [Start the Workspace](#start-the-workspace), using your
+   repository's clone URL.
+
+### Alternative: Put the Starter in Your Repository from Your Laptop
+
+If you already have Git on your laptop:
+
+1. Clone your new, empty repository.
+2. Copy the **contents** of the starter zip into the repository root, so
+   that `devfile.yaml` sits at the top level, not inside a subfolder.
+   Dev Spaces only finds the devfile at the root. Include the hidden files
+   (`.ansible-lint`, `.yamllint`, `.gitignore`, `.vscode/`).
+3. Commit and push.
+
+### Start the Workspace
+
+1. Open the Dev Spaces dashboard.
+2. Paste your repository's clone URL (the one ending in `.git`) into
+   **Import from Git** and select **Create & Open**.
+3. Wait. The first start downloads the image and can take several minutes.
+4. If VS Code asks whether you trust the authors of the files, choose
+   **Yes**: it is your own repository, and the Ansible tools stay disabled
+   otherwise.
+5. Install the recommended **Ansible** extension if VS Code offers it. It
+   brings its own dependencies (YAML and Python extensions); keep them.
+6. Open a terminal: menu (☰) > **Terminal** > **New Terminal**.
+
+### Check the Tools
+
+```bash
+ansible --version
+ansible-lint --version
+ansible-navigator --version
+molecule --version
+```
+
+Each command prints a version. `ansible --version` also prints
+`config file = /projects/<your repo>/ansible.cfg`, which confirms the
+workspace is reading this repository's settings.
+
+### First Run with Each Tool
+
+Run these from the repository root. Each one is also a task under
+**Terminal > Run Task > devfile**.
+
+**ansible-lint** checks playbooks and roles for mistakes and bad practice.
+
+```bash
+yamllint --strict .
+ansible-lint
+```
+
+Expect a last line of `Passed: 0 failure(s)` and `Profile 'production' was
+required, and it passed`. "Production" is the name of the strictest rule set,
+not a target: nothing is deployed. You may see a few deprecation warnings
+above that line; they come from Ansible itself and are harmless. The same
+findings appear in the editor's **Problems** panel as you type.
+
+**ansible-navigator** runs playbooks and lets you browse the results and the
+documentation.
+
+```bash
+ansible-navigator run site.yml --mode stdout   # plain output
+ansible-navigator run site.yml                 # interactive: type :0 to open a play, Esc to go back, :q to quit
+ansible-navigator doc ansible.builtin.copy     # module documentation
+```
+
+**molecule** tests a role.
+
+```bash
+molecule test
+```
+
+It runs these steps in order: cleanup, syntax check, **converge** (apply the
+role; expect `changed=2`), **idempotence** (apply it again; it fails if
+anything changes), **verify** (check the result), cleanup. Success ends
+with:
+
+```text
+default > converge: Executed: Successful
+default > idempotence: Executed: Successful
+default > verify: Executed: Successful
+...
+default : actions=6  successful=6  disabled=0  skipped=0  missing=0  failed=0
+```
+
+The test runs against the workspace itself, so it needs no servers,
+containers or extra permissions.
+
+### Your First Role
+
+Replace `my_role` below with your role's name: lowercase letters, digits and
+underscores only.
+
+1. Copy the example: `cp -r roles/example_role roles/my_role`
+2. In `roles/my_role/defaults/main.yml` **and** `roles/my_role/tasks/main.yml`,
+   rename every `example_role_` variable to `my_role_`. ansible-lint requires
+   a role's variables to start with the role's name.
+3. In `site.yml` and `molecule/default/converge.yml`, change
+   `role: example_role` to `role: my_role`, and in `converge.yml` rename the
+   `example_role_dest` variable too.
+4. If you change what the role does, update `molecule/default/verify.yml`
+   (what to check) and `molecule/default/cleanup.yml` (what to remove).
+5. Run `ansible-lint` and `molecule test` until both pass.
+6. Commit and push from the **Source Control** panel or the terminal.
+
+Before your first commit in a new workspace, set your Git identity again,
+with your work email:
+
+```bash
+git config --global user.name "Your Name"
+git config --global user.email "<your work email>"
+```
+
+This setting can be lost when the workspace restarts. To set it once for all
+workspaces, use **User Preferences > Gitconfig** in the dashboard, if your
+version has it.
+
+---
+
+## Credentials and Secrets
+
+Never put passwords, tokens, keys or server credentials in this repository,
+including in comments and examples. Credentials for real servers live in
+Automation Controller, not in Git. If a secret is committed by mistake,
+tell the owner and `<security contact>` straight away; deleting the file does not remove
+it from Git history.
+
+---
+
+## If Something Breaks
+
+| Symptom | Likely cause | What to do |
+|---|---|---|
+| Workspace never starts; the dashboard shows `ImagePullBackOff` or `ErrImagePull` | The cluster cannot download the image named in `devfile.yaml` | Send the message to the OpenShift platform support team (see [Contacts and Support](#contacts-and-support)); they can tell you which image line your cluster can use |
+| Workspace starts but the Ansible extension is missing or will not install | Your Dev Spaces instance's extension registry lacks it or one of its dependencies | Report it to the OpenShift platform support team (see [Contacts and Support](#contacts-and-support)); the terminal tools still work |
+| Your files or Git settings are gone after a restart | The workspace is using temporary storage | Push your work often; ask the OpenShift platform support team (see [Contacts and Support](#contacts-and-support)) whether persistent storage is enabled |
+| `ansible-lint` fails with a Galaxy or download error | Lint tried to download collections from the internet | `.ansible-lint` already sets `offline: true`; keep it |
+| `ansible-galaxy collection install` fails | No network path to Galaxy, or your Automation Hub needs a token | Ask the Ansible team (see [Contacts and Support](#contacts-and-support)) which collection source to use; never paste tokens into files here |
+| ansible-navigator errors about `podman` or pulling an image | Execution-environment mode was turned on | Keep `enabled: false` in `ansible-navigator.yml`, or add `--ee false` to the command |
+| Molecule examples from the internet use the `podman` or `docker` driver and fail | Those drivers start containers inside the workspace, which this cluster may not allow | Use the included `default` scenario |
+| Workspace stopped by itself | Dev Spaces stops idle workspaces | Start it again from the dashboard |
+
+### Why Execution-Environment Mode Is Off
+
+ansible-navigator can run a playbook inside an execution environment, the
+container image Automation Controller uses in production. In a workspace
+that means a container inside a container, which only works where the
+cluster allows it. With the mode off, navigator uses the Ansible already in
+the workspace, which works everywhere. The execution-environment check
+happens where the automation really runs: in Automation Controller.
+
+---
+
+## What May Come Later
+
+Planned for an internally built workspace. None are available yet, and the
+list may change.
+
+- An internally built tooling image, mirrored inside the cluster, with the
+  organization's certificate authorities, approved tool versions, and the
+  Windows connection libraries.
+- Collection installs from the organization's Automation Hub, with a guided
+  task to store and rotate the access token.
+- A status check at shell start that says what is missing and the next step.
+- Molecule tests against a throwaway test container in your own namespace,
+  closer to a real server than testing against the workspace.
+- Execution environments maintained by the platform team, matching what
+  Automation Controller runs.
+- Commit and push checks (lint and secret scanning) and a reusable CI
+  pipeline, so local results match the pull request.
+- Scaffolding tasks for new roles and a library of how-to guides.
+
+---
+
+## References
+
+- Red Hat: [Create and launch an Ansible development workspace](https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.7/develop-assembly_workspaces_create_launch)
+- Red Hat demo this starter is modeled on: [ansible-devspaces-demo](https://github.com/redhat-developer-demos/ansible-devspaces-demo)
+- [Ansible development tools documentation](https://ansible.readthedocs.io/projects/dev-tools/)
+- [Managing Windows hosts with Ansible](https://docs.ansible.com/projects/ansible/latest/os_guide/intro_windows.html)
