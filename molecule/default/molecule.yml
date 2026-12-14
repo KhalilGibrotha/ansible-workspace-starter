@@ -3,6 +3,10 @@
 # it converges and verifies against the workspace container itself
 # (localhost). This keeps the test loop working on any Dev Spaces cluster.
 # Testing against a throwaway pod or VM is a later step; see the guide.
+# Do not install collections before a test run. Collections come from the
+# private automation hub through the "Setup: install collections" task only,
+# so there is one install path and one source.
+prerun: false
 driver:
   name: default
   options:

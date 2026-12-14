@@ -1,10 +1,21 @@
 ---
 # Collections this project needs. Empty on purpose: the example uses only
-# ansible.builtin. Add entries as content needs them, for example:
+# ansible.builtin. Add entries as content needs them, pinned to an exact
+# version the hub serves, so every install resolves the same way.
+#
+# Collections come from your organization's private automation hub only
+# (see ansible.cfg). Do not add a `source:` line pointing at Galaxy or any
+# other server. If the hub does not serve a collection you need, ask the
+# Ansible team to add it to the hub. Check that the hub serves each example
+# below, and the version, before you pin it. For example:
 #
 # collections:
 #   - name: ansible.posix
-#     version: ">=1.5.0"
+#     version: "1.6.2"
+#   - name: ansible.windows        # Windows hosts (also needs pywinrm or pypsrp)
+#     version: "<pinned version>"
+#   - name: microsoft.iis          # IIS sites and application pools
+#     version: "<pinned version>"
 #
 # Install with:  ansible-galaxy collection install -r collections/requirements.yml -p collections/
 collections: []

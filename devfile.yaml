@@ -53,9 +53,23 @@ commands:
   - id: install-collections
     exec:
       label: "Setup: install collections from collections/requirements.yml"
+      # Checks first, so a missing setting fails with the fix instead of a
+      # network error. Sources: ansible.cfg (hub address) and the
+      # automation-hub-token Secret (one token per hub repository).
       commandLine: >-
+        if ! grep -Eq '^[[:space:]]*-[[:space:]]*name:' collections/requirements.yml; then
+        echo "No collections listed in collections/requirements.yml; nothing to install."; exit 0; fi;
+        if grep -Eq '^[[:space:]]*url[[:space:]]*=.*AUTOMATION-HUB-HOST' ansible.cfg; then
+        echo "Set your automation hub address in ansible.cfg first (replace AUTOMATION-HUB-HOST)." >&2; exit 1; fi;
+        missing="";
+        for s in PUBLISHED RH_CERTIFIED VALIDATED COMMUNITY; do
+        env | grep -q "^ANSIBLE_GALAXY_SERVER_$s"'_TOKEN=.' || missing="$missing ANSIBLE_GALAXY_SERVER_$s"_TOKEN; done;
+        if [ -n "$missing" ]; then
+        echo "No automation hub token in:$missing" >&2;
+        echo "Create the automation-hub-token Secret (README: Install Collections from Automation Hub)," >&2;
+        echo "then restart the workspace from the dashboard." >&2; exit 1; fi;
         ansible-galaxy collection install -r collections/requirements.yml -p collections/
-        || { echo "Install failed: check network access to your Galaxy or Automation Hub source." >&2; exit 1; }
+        || { echo "Install failed. See README: If Something Breaks (automation hub rows)." >&2; exit 1; }
       workingDir: ${PROJECT_SOURCE}
       group:
         kind: build
