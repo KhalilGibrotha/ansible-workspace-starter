@@ -1,10 +1,16 @@
 ---
 # Collections this project needs. Empty on purpose: the example uses only
-# ansible.builtin. Add entries as content needs them, for example:
+# ansible.builtin. Add entries as content needs them, pinned to an exact
+# version so every install resolves the same way. Take them from your
+# organization's Automation Hub where it has one. For example:
 #
 # collections:
 #   - name: ansible.posix
-#     version: ">=1.5.0"
+#     version: "1.6.2"
+#   - name: ansible.windows        # Windows hosts (also needs pywinrm or pypsrp)
+#     version: "<pinned version>"
+#   - name: microsoft.iis          # IIS sites and application pools
+#     version: "<pinned version>"
 #
 # Install with:  ansible-galaxy collection install -r collections/requirements.yml -p collections/
 collections: []

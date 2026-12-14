@@ -46,7 +46,7 @@ platform itself, use the platform support route instead.
 | In scope | Out of scope |
 |---|---|
 | Writing and testing Ansible playbooks, roles and collections | Building, running or debugging your application code |
-| Lint, Molecule tests and dry runs inside the workspace | Running automation against real servers (that happens in Automation Controller) |
+| Lint, Molecule tests and dry runs inside the workspace | Running automation against shared, test or production servers (that happens as Automation Controller jobs) |
 | Automation that **deploys** your application's build output | Compiling your application; your existing build pipeline keeps doing that |
 
 **Keep Ansible code in its own repository**, separate from your application
@@ -64,8 +64,10 @@ Ansible. Keep building your application where you build it today.
 Remoting, using the `ansible.windows` collection and a Python connection
 library (`pywinrm` or `pypsrp`). Neither is in this image yet, and the
 workspace usually has no network path to your servers. Start by writing and
-linting Windows playbooks here; running them against real servers starts
-once you have Automation Controller access.
+linting Windows playbooks here. If your organization allows it, your
+team's own development systems may be reached from the workspace with
+development-only credentials; everything else runs as an Automation
+Controller job.
 
 ---
 
@@ -326,8 +328,10 @@ underscores only.
    `example_role_dest` variable too.
 4. If you change what the role does, update `molecule/default/verify.yml`
    (what to check) and `molecule/default/cleanup.yml` (what to remove).
-5. Run `ansible-lint` and `molecule test` until both pass.
-6. Commit and push from the **Source Control** panel or the terminal.
+5. Update `roles/my_role/README.md`: what the role does, its variables, and
+   its change risk.
+6. Run `ansible-lint` and `molecule test` until both pass.
+7. Commit and push from the **Source Control** panel or the terminal.
 
 Before your first commit in a new workspace, set your Git identity again,
 with your work email:
@@ -346,8 +350,11 @@ version has it.
 ## Credentials and Secrets
 
 Never put passwords, tokens, keys or server credentials in this repository,
-including in comments and examples. Credentials for real servers live in
-Automation Controller, not in Git. If a secret is committed by mistake,
+including in comments and examples. Credentials for shared, test and
+production servers live in Automation Controller, which hands them to the
+job at run time; they never come into a workspace. If your organization
+allows development-system credentials in a workspace, store them the way it
+documents (usually a Secret mounted into the workspace), never in a file. If a secret is committed by mistake,
 tell the owner and `<security contact>` straight away; deleting the file does not remove
 it from Git history.
 
