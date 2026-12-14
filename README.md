@@ -1,5 +1,9 @@
 # Ansible Workspace Starter
 
+<!-- Edit this link once your repository exists: see "Point the Badge at
+     Your Repository" in Getting Started. -->
+[![Open in Dev Spaces](https://img.shields.io/badge/Open_in-Dev_Spaces-EE0000?logo=redhatopenshift&logoColor=white)](https://DEVSPACES-HOST/#https://GIT-SERVER/GROUP/REPOSITORY)
+
 This repository is a starting point for writing Ansible automation in
 OpenShift Dev Spaces. It gives you VS Code in a browser tab with the Ansible
 tools already installed, plus a small example so you can practice the
@@ -223,7 +227,35 @@ tooling. No Git tools are needed on your laptop.
    open **Workspaces**, delete this workspace (your files are safe in Git),
    and follow [Start the Workspace](#start-the-workspace) to create a new one
    from your repository.
-7. Continue with [Check the Tools](#check-the-tools).
+7. Point the badge at the top of this README at your repository, as the
+   next section describes.
+8. Continue with [Check the Tools](#check-the-tools).
+
+### Point the Badge at Your Repository
+
+The **Open in Dev Spaces** badge at the top of this README opens a workspace
+from your repository in one click. It starts out pointing at placeholders.
+
+1. Open `README.md` and find the badge link just under the title:
+
+   ```text
+   https://DEVSPACES-HOST/#https://GIT-SERVER/GROUP/REPOSITORY
+   ```
+
+2. Replace `https://DEVSPACES-HOST` with your Dev Spaces dashboard address
+   (`<dashboard URL>`), and the part after `#` with your repository's
+   address as your browser shows it, without `.git`. For example:
+
+   ```text
+   https://devspaces.example.com/#https://github.com/my-group/team-automation
+   ```
+
+   This opens your repository's default branch. To open another branch on
+   GitHub, add `/tree/<branch>` to the repository address, for example
+   `https://github.com/my-group/team-automation/tree/develop`.
+3. Commit and push, then open the README on your Git server and select the
+   badge. Dev Spaces opens your existing workspace for that repository if
+   you have one; to force a new one, add `?new` to the end of the link.
 
 ### Alternative: Put the Starter in Your Repository from Your Laptop
 
@@ -371,6 +403,7 @@ it from Git history.
 | `ansible-galaxy collection install` fails | No network path to Galaxy, or your Automation Hub needs a token | Ask the Ansible team (see [Contacts and Support](#contacts-and-support)) which collection source to use; never paste tokens into files here |
 | ansible-navigator errors about `podman` or pulling an image | Execution-environment mode was turned on | Keep `enabled: false` in `ansible-navigator.yml`, or add `--ee false` to the command |
 | Molecule examples from the internet use the `podman` or `docker` driver and fail | Those drivers start containers inside the workspace, which this cluster may not allow | Use the included `default` scenario |
+| The badge opens the wrong repository, or a 404 page | The badge link still has placeholders, or the repository address after `#` is wrong | Redo [Point the Badge at Your Repository](#point-the-badge-at-your-repository); copy the repository address from your browser's address bar |
 | Workspace stopped by itself | Dev Spaces stops idle workspaces | Start it again from the dashboard |
 
 ### Why Execution-Environment Mode Is Off
