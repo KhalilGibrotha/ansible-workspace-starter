@@ -95,7 +95,7 @@ Controller job.
 | **FQCN** | Fully qualified collection name: the full name of a module, `ansible.builtin.copy` rather than `copy` |
 | **Role** | A reusable bundle of tasks and default values (`roles/example_role/`) |
 | **Collection** | A published package of roles and modules, such as `ansible.windows` |
-| **Galaxy / Automation Hub** | Where collections are downloaded from: public, or your organization's |
+| **Private automation hub** | Your organization's server that collections are downloaded from. The only source this quick start uses; public Galaxy is turned off |
 | **Idempotent** | Safe to run again: a second run reports `changed=0` because nothing needs changing |
 | **Molecule** | The test tool for roles: applies a role, applies it again, then checks the result |
 | **Execution environment** | A container image Automation Controller uses to run playbooks in production |
@@ -117,6 +117,9 @@ Controller job.
   [Set Up Git Access](#set-up-git-access). Do this **before** you start your
   first workspace; a running workspace does not see a token added
   afterwards, and a private repository cannot be opened without it.
+- Later, when you add collections: an account on your organization's private
+  automation hub (`<automation hub URL>`). See
+  [Install Collections from Automation Hub](#install-collections-from-automation-hub).
 
 ### Set Up Git Access
 
@@ -382,6 +385,73 @@ This setting can be lost when the workspace restarts. To set it once for all
 workspaces, use **User Preferences > Gitconfig** in the dashboard, if your
 version has it.
 
+### Install Collections from Automation Hub
+
+Skip this until your content needs a collection beyond `ansible.builtin`.
+Collections come only from your organization's private automation hub.
+Public Galaxy is turned off in `ansible.cfg`, so a collection the hub does
+not serve fails to install rather than arriving from the internet. If you
+need one the hub lacks, ask the Ansible team (see
+[Contacts and Support](#contacts-and-support)).
+
+Steps 1 and 2 are once per repository. Steps 3 to 5 are once per person.
+
+1. In `ansible.cfg`, replace `AUTOMATION-HUB-HOST` in the four `url =`
+   lines with your hub's address, `<automation hub host>`. Commit and push.
+   An address is not a secret; a token is.
+2. Add the collections to `collections/requirements.yml`, each pinned to a
+   version the hub serves. Search the hub's web UI to check. No `source:`
+   lines.
+3. Get a token. In the Ansible Automation Platform web UI, go to
+   **Automation Content** > **API token** > **Load token**, and copy it.
+   Loading a new token cancels your previous one, so anything else using
+   the old one stops working.
+4. Store the token as a Secret in your namespace (find the name at
+   `<dashboard URL>/api/kubernetes/namespace`). In the OpenShift web console,
+   select your namespace and use **+** (Import YAML). Paste this, with your
+   token in all four places:
+
+   ```yaml
+   apiVersion: v1
+   kind: Secret
+   metadata:
+     name: automation-hub-token
+     labels:
+       controller.devfile.io/mount-to-devworkspace: "true"
+       controller.devfile.io/watch-secret: "true"
+     annotations:
+       controller.devfile.io/mount-as: env
+   type: Opaque
+   stringData:
+     # One entry per hub repository in ansible.cfg. Same token in each.
+     ANSIBLE_GALAXY_SERVER_PUBLISHED_TOKEN: <your token>
+     ANSIBLE_GALAXY_SERVER_RH_CERTIFIED_TOKEN: <your token>
+     ANSIBLE_GALAXY_SERVER_VALIDATED_TOKEN: <your token>
+     ANSIBLE_GALAXY_SERVER_COMMUNITY_TOKEN: <your token>
+   ```
+
+   Every workspace you start gets these as environment variables. Do not
+   save this YAML in a file in the repository.
+5. Stop and start the workspace from the dashboard. A running workspace
+   does not see a new Secret; a new terminal or a browser reload is not
+   enough.
+6. Run **Terminal > Run Task > devfile > Setup: install collections**. It
+   checks the address and the token first and says what is missing. Then it
+   installs into `collections/`, which Git ignores.
+
+To check the token is there without printing it:
+
+```bash
+env | grep -c '^ANSIBLE_GALAXY_SERVER_.*_TOKEN='   # expect 4
+```
+
+Never run `ansible-config dump` without a filter: it prints every token in
+the clear.
+
+To change the token later, load a new one (step 3), edit the Secret in the
+web console (**Secrets** > `automation-hub-token` > **Edit Secret**), replace
+all four values, then restart the workspace.
+
 ---
 
 ## Credentials and Secrets
@@ -405,7 +475,12 @@ it from Git history.
 | Workspace starts but the Ansible extension is missing or will not install | Your Dev Spaces instance's extension registry lacks it or one of its dependencies | Report it to the OpenShift platform support team (see [Contacts and Support](#contacts-and-support)); the terminal tools still work |
 | Your files or Git settings are gone after a restart | The workspace is using temporary storage | Push your work often; ask the OpenShift platform support team (see [Contacts and Support](#contacts-and-support)) whether persistent storage is enabled |
 | `ansible-lint` fails with a Galaxy or download error | Lint tried to download collections from the internet | `.ansible-lint` already sets `offline: true`; keep it |
-| `ansible-galaxy collection install` fails | No network path to Galaxy, or your Automation Hub needs a token | Ask the Ansible team (see [Contacts and Support](#contacts-and-support)) which collection source to use; never paste tokens into files here |
+| Install task says `No automation hub token in:` | The Secret is missing, or was created after this workspace started | Do steps 4 and 5 of [Install Collections from Automation Hub](#install-collections-from-automation-hub) |
+| Install fails with a redirect (3xx) or a login page | The hub treated the request as anonymous: usually a token missing for one of the four repositories | Check the count is 4 (see the same section); load a new token if needed |
+| Install fails with `401` | The token was rejected: expired, replaced by a newer **Load token**, or `auth_url` was added to `ansible.cfg` | Load a new token, update all four values in the Secret, restart. Keep `auth_url` out |
+| Install fails with `403` | Your hub account cannot read that repository | Ask the Ansible team for read access |
+| Install fails with `404` or `not found` | Wrong address in `ansible.cfg`, or the hub does not serve that collection or version | Check the address; check the hub's web UI for the collection and version |
+| Install fails with `CERTIFICATE_VERIFY_FAILED` | The workspace does not trust the hub's certificate authority | Send the message to the OpenShift platform support team; the Dev Spaces administrator imports the certificate authority for all workspaces. Do not turn off certificate checks |
 | ansible-navigator errors about `podman` or pulling an image | Execution-environment mode was turned on | Keep `enabled: false` in `ansible-navigator.yml`, or add `--ee false` to the command |
 | Molecule examples from the internet use the `podman` or `docker` driver and fail | Those drivers start containers inside the workspace, which this cluster may not allow | Use the included `default` scenario |
 | The badge opens the wrong repository, or a 404 page | The badge link still has placeholders, or the repository address after `#` is wrong | Redo [Point the Badge at Your Repository](#point-the-badge-at-your-repository); copy the repository address from your browser's address bar |
@@ -430,8 +505,9 @@ list may change.
 - An internally built tooling image, mirrored inside the cluster, with the
   organization's certificate authorities, approved tool versions, and the
   Windows connection libraries.
-- Collection installs from the organization's Automation Hub, with a guided
-  task to store and rotate the access token.
+- A guided task that stores and rotates the automation hub token from inside
+  the workspace, with one copy of the token instead of four, and a deeper
+  check of hub access.
 - A status check at shell start that says what is missing and the next step.
 - Molecule tests against a throwaway test container in your own namespace,
   closer to a real server than testing against the workspace.
