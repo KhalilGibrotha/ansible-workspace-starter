@@ -27,7 +27,7 @@ that state.
 | Ansible developers (second contacts) | `<name>`, `<name>` | `<email or chat>` |
 | Executive sponsor | `<sponsor name>` | |
 
-**Who to engage for what**
+### Who to Engage for What
 
 | You need | Engage |
 |---|---|
