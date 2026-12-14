@@ -1,0 +1,8 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  vars:
+    example_role_dest: /tmp/molecule-example-role
+  roles:
+    - role: example_role

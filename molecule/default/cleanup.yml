@@ -1,0 +1,11 @@
+---
+# Remove what converge created, so every test run starts from a clean
+# state and the first converge really makes changes.
+- name: Cleanup
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Remove the test directory
+      ansible.builtin.file:
+        path: /tmp/molecule-example-role
+        state: absent

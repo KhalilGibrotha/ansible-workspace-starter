@@ -1,0 +1,4 @@
+---
+# Where the role writes its marker file. Override per environment.
+example_role_dest: /tmp/example_role
+example_role_message: "Managed by Ansible"

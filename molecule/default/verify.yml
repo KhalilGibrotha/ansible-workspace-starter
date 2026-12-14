@@ -1,0 +1,15 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read the marker file
+      ansible.builtin.slurp:
+        src: /tmp/molecule-example-role/marker.txt
+      register: example_role_marker
+
+    - name: Assert the marker file has the expected content
+      ansible.builtin.assert:
+        that:
+          - (example_role_marker.content | b64decode) == "Managed by Ansible\n"
+        fail_msg: "marker.txt is missing or has unexpected content"

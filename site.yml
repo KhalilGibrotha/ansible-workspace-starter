@@ -1,0 +1,9 @@
+---
+# Example playbook. Runs against the workspace container itself, so it
+# needs no inventory, credentials or network access.
+- name: Apply the example role to localhost
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  roles:
+    - role: example_role

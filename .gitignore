@@ -1,0 +1,10 @@
+# Installed collections (reinstall from collections/requirements.yml)
+collections/ansible_collections/
+# Tool caches and logs
+.cache/
+.ansible/
+*.log
+ansible-navigator.log
+# Python
+__pycache__/
+.venv/

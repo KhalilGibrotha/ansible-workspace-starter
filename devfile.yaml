@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/devfile/api/main/schemas/latest/devfile.json
+---
+# OpenShift Dev Spaces workspace for Ansible content development.
+#
+# Modeled on Red Hat's Ansible Dev Spaces demo workspace
+# (github.com/redhat-developer-demos/ansible-devspaces-demo) and the devfile
+# that `ansible-creator init playbook` generates. Self-contained: it depends
+# on nothing but the tooling image below.
+#
+# No `projects:` section on purpose. When you start a workspace from this
+# repository's URL, Dev Spaces clones it already; a `projects:` entry would
+# clone it twice.
+schemaVersion: 2.2.2
+metadata:
+  name: ansible-workspace
+components:
+  - name: tooling-container
+    container:
+      # ---------------------------------------------------------------
+      # Tooling image: ansible-core, ansible-lint, ansible-navigator,
+      # ansible-creator, ansible-builder, molecule. Ansible content only:
+      # no .NET SDK, and no Windows connection libraries. Pick ONE line.
+      #
+      # A) Upstream community build (default). Public, no pull secret.
+      #    Pinned by tag and digest so a new upstream build never changes
+      #    the workspace without a commit here.
+      image: ghcr.io/ansible/ansible-devspaces:v26.11.1@sha256:553c128265de4d2a4312db698d08cee59f2ccef4ee7f5597d8afb556d026b98d
+      #
+      # B) Red Hat supported image (AAP 2.7 stream). Needs a
+      #    registry.redhat.io pull secret and an Ansible Automation Platform
+      #    entitlement. Match the AAP version you are entitled to, and
+      #    replace :latest with a pinned tag once you know which tags your
+      #    cluster can pull.
+      # image: registry.redhat.io/ansible-automation-platform-27/ansible-devspaces-rhel9:latest
+      #
+      # C) Cluster mirror of A or B (the usual production answer: one
+      #    admin import, every workspace pulls from inside the cluster).
+      # image: image-registry.openshift-image-registry.svc:5000/openshift/ansible-devspaces:<tag>
+      # ---------------------------------------------------------------
+      memoryRequest: 256M
+      memoryLimit: 6Gi
+      cpuRequest: 250m
+      cpuLimit: 2000m
+      mountSources: true
+      env:
+        # Ansible reads ./ansible.cfg only from the current directory.
+        # Naming it here makes it apply from any folder in the repository.
+        # $(...) is Kubernetes interpolation; ${...} would stay literal.
+        - name: ANSIBLE_CONFIG
+          value: $(PROJECT_SOURCE)/ansible.cfg
+commands:
+  # Each command shows up under Terminal > Run Task > devfile.
+  - id: install-collections
+    exec:
+      label: "Setup: install collections from collections/requirements.yml"
+      commandLine: >-
+        ansible-galaxy collection install -r collections/requirements.yml -p collections/
+        || { echo "Install failed: check network access to your Galaxy or Automation Hub source." >&2; exit 1; }
+      workingDir: ${PROJECT_SOURCE}
+      group:
+        kind: build
+        isDefault: true
+      component: tooling-container
+
+  - id: lint
+    exec:
+      label: "Lint: yamllint + ansible-lint"
+      commandLine: "yamllint --strict . && ansible-lint"
+      workingDir: ${PROJECT_SOURCE}
+      group:
+        kind: test
+        isDefault: true
+      component: tooling-container
+
+  - id: molecule-test
+    exec:
+      label: "Test: molecule test (default scenario)"
+      commandLine: "molecule test"
+      workingDir: ${PROJECT_SOURCE}
+      group:
+        kind: test
+      component: tooling-container
+
+  - id: navigator-run
+    exec:
+      label: "Run: ansible-navigator run site.yml"
+      commandLine: "ansible-navigator run site.yml --mode stdout"
+      workingDir: ${PROJECT_SOURCE}
+      group:
+        kind: run
+        isDefault: true
+      component: tooling-container

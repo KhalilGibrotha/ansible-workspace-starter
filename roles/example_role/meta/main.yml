@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: your-team
+  description: Minimal example role used to learn the lint, run and test loop.
+  license: Apache-2.0
+  min_ansible_version: "2.16"
+  platforms:
+    - name: EL
+      versions:
+        - "9"
+dependencies: []

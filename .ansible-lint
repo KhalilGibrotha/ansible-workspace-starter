@@ -1,0 +1,10 @@
+---
+# ansible-lint settings. The same file drives the VS Code Ansible extension
+# and any CI job, so editor, terminal and pipeline agree.
+profile: production
+# Do not try to download collections from Galaxy during lint. Restricted
+# networks block Galaxy, and lint then fails before checking anything.
+offline: true
+exclude_paths:
+  - .cache/
+  - collections/ansible_collections/
