@@ -97,13 +97,15 @@ once you have Automation Controller access.
 ### Prerequisites
 
 - The address of your Dev Spaces dashboard: `<dashboard URL>`.
-- An empty Git repository for your team's automation, for example
-  `<product>-automation`, created with **no** README or other files. Who
-  creates it: `<repo owner>`.
+- A Git repository for your team's automation, for example
+  `<product>-automation`, created with a README so it is not empty (most Git
+  servers offer an "initialize with a README" option). Who creates it:
+  `<repo owner>`.
 - The starter zip: `<starter zip location>`. Save it to your laptop.
 - Git access from Dev Spaces, set up once: see
-  [Set Up Git Access](#set-up-git-access). Do this **before** you start a
-  workspace; a running workspace does not see a token added afterwards.
+  [Set Up Git Access](#set-up-git-access). Do this **before** you start your
+  first workspace; a running workspace does not see a token added
+  afterwards, and a private repository cannot be opened without it.
 
 ### Set Up Git Access
 
@@ -163,65 +165,70 @@ form does not offer.
 > history and in `git remote -v` output, and it is easy to commit or paste by
 > accident. Use Method A or B.
 
-### Bootstrap: Create Your Repository from Inside Dev Spaces
+### Bootstrap: Load the Starter into Your Repository
 
-Use this if your team has no repository yet, or no Git tools on your
-laptops. You start a throwaway workspace from Red Hat's public Ansible demo,
-use it to create your own repository, then switch to a workspace built from
-your repository.
+You open your new repository in Dev Spaces, add the starter files to it from
+inside the workspace, push them, and restart the workspace on the starter's
+tooling. No Git tools are needed on your laptop.
 
-1. **Start the demo workspace.** In the dashboard, paste
-   `https://github.com/redhat-developer-demos/ansible-devspaces-demo` into
-   **Import from Git** and select **Create & Open**. It is public, so it
-   needs no Git access. (If your cluster cannot reach GitHub, use
-   `<internal copy of the demo>` instead.)
+1. **Start a workspace from your repository.** In the dashboard, paste your
+   repository's clone URL (the one ending in `.git`) into **Import from Git**
+   and select **Create & Open**. Your repository has no `devfile.yaml` yet,
+   so Dev Spaces starts it on its general-purpose default image. The Ansible
+   tools are not there yet; that is expected.
 2. **Upload the starter zip.** In the Explorer panel, right-click an empty
-   area > **Upload...** and choose the zip from your laptop, or drag the zip
-   from your desktop onto the Explorer panel. It is saved in
-   `/projects/ansible-devspaces-demo/`.
-3. **Unpack it into a new folder.** Open a terminal (☰ > **Terminal** >
-   **New Terminal**) and run, with your repository's name in place of
+   area under your repository's folder > **Upload...** and choose the zip
+   from your laptop, or drag the zip from your desktop onto that folder.
+3. **Unpack it into the repository.** Open a terminal (☰ > **Terminal** >
+   **New Terminal**) and run, with your repository's folder name in place of
    `team-automation`:
 
    ```bash
-   mkdir /projects/team-automation
-   python3 -m zipfile -e /projects/ansible-devspaces-demo/ansible-workspace-starter.zip /projects/team-automation/
    cd /projects/team-automation
+   python3 -m zipfile -e ansible-workspace-starter.zip .
+   rm ansible-workspace-starter.zip
    ls -a          # devfile.yaml, README.md and the dot files should be listed
    ```
 
-   If the zip you downloaded has a different file name, use that name.
+   If the zip you downloaded has a different file name, use that name. The
+   starter's `README.md` replaces the one your Git server created; that is
+   intended.
 
-4. **Commit and push to your empty repository.** Use the clone URL your Git
-   server shows for the new repository, ending in `.git`:
+4. **Commit and push.**
 
    ```bash
    git config --global user.name "Your Name"
    git config --global user.email "<your work email>"
-   git init -b main
    git add -A
    git commit -m "Add Ansible workspace starter"
-   git remote add origin https://<git server>/<group>/team-automation.git
-   git push -u origin main
+   git push
    ```
 
    If the push asks for a password or fails with an authentication error,
    your token is missing or was added after this workspace started: check
-   [Set Up Git Access](#set-up-git-access), then restart the workspace and
-   repeat the push.
+   [Set Up Git Access](#set-up-git-access), restart the workspace from the
+   dashboard, and repeat the push.
 5. **Check your Git server** shows the files, with `devfile.yaml` at the top
    level.
-6. **Retire the demo workspace.** In the dashboard, open **Workspaces**,
-   stop the demo workspace, then delete it. Nothing in it needs keeping:
-   your files are in your repository now.
-7. Continue with [Start the Workspace](#start-the-workspace), using your
-   repository's clone URL.
+6. **Restart the workspace on the new devfile.** A normal restart keeps the
+   old definition, so use the editor command instead: press **F1** (or
+   **Ctrl+Shift+P**), type `Restart Workspace from Local Devfile`, and
+   select **Dev Spaces: Restart Workspace from Local Devfile**. The
+   workspace restarts on the Ansible tooling image; the first start
+   downloads it and can take several minutes.
+
+   If that command is not listed, or the restart fails: in the dashboard,
+   open **Workspaces**, delete this workspace (your files are safe in Git),
+   and follow [Start the Workspace](#start-the-workspace) to create a new one
+   from your repository.
+7. Continue with [Check the Tools](#check-the-tools).
 
 ### Alternative: Put the Starter in Your Repository from Your Laptop
 
-If you already have Git on your laptop:
+If you already have Git on your laptop, you can do steps 2 to 5 there
+instead:
 
-1. Clone your new, empty repository.
+1. Clone your new repository.
 2. Copy the **contents** of the starter zip into the repository root, so
    that `devfile.yaml` sits at the top level, not inside a subfolder.
    Dev Spaces only finds the devfile at the root. Include the hidden files
@@ -229,6 +236,8 @@ If you already have Git on your laptop:
 3. Commit and push.
 
 ### Start the Workspace
+
+Use this for every new workspace once the starter is in your repository.
 
 1. Open the Dev Spaces dashboard.
 2. Paste your repository's clone URL (the one ending in `.git`) into
